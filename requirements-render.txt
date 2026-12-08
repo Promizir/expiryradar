@@ -1,0 +1,4 @@
+# Lightweight production dependencies for ExpiryRadar Web Server (server.py)
+# Keeps Render builds under 15s and memory footprint <50 MB on the Free 512 MB tier.
+requests>=2.31.0
+python-dotenv>=1.0.0

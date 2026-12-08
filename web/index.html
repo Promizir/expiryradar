@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpiryRadar — Hyperlocal Near-Expiry &amp; Clearance Deal Aggregator</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+</head>
+<body>
+  <!-- 1. CLEAN TOP BAR (56px): Branding + Global Controls ONLY -->
+  <header class="top-bar">
+    <div class="brand-group" id="brandHomeBtn" title="Return to System &amp; DSA Overview">
+      <span class="brand-icon">📡</span>
+      <div class="brand-text">
+        <span class="brand-name">ExpiryRadar</span>
+        <span class="brand-sub">Hyperlocal Clearance Aggregator</span>
+      </div>
+    </div>
+
+    <div class="global-controls">
+      <button id="useGpsBtn" class="btn btn-emerald" title="Request browser GPS permission and scan real nearby stores via OpenStreetMap + OpenRouter AI">
+        📍 My Location
+      </button>
+      <div class="clock-pill" title="Simulated elapsed time">
+        <span class="clock-dot"></span>
+        <span>Clock:</span>
+        <strong id="simClockDisplay">T+0.0h</strong>
+      </div>
+      <button id="advanceHourBtn" class="btn btn-danger" title="Decrement all deals by 1.0h and auto-prune expired SLL &amp; BST nodes">
+        ⏩ +1 Hour
+      </button>
+      <button id="openAddDealBtn" class="btn btn-primary" title="Add a live clearance deal across SLL, BST, CLL, and Graph">
+        ➕ Add Deal
+      </button>
+      <button id="resetDemoBtn" class="btn btn-ghost" title="Reset all 5 data structures to the 24-deal seed dataset">
+        🔄 Reset
+      </button>
+      <button id="themeToggleBtn" class="btn btn-icon" title="Switch Light / Dark theme" aria-label="Toggle Light or Dark Theme">
+        ☀️ Light
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. DEDICATED FULL-WIDTH URGENT FLASH TICKER BANNER (Circular Linked List <= 1.0h) -->
+  <section class="urgent-strip" id="urgentStrip" aria-label="Urgent Expiring Flash Deals">
+    <div class="urgent-strip-left">
+      <span class="urgent-pulse-badge">🔥 ENDING &le; 1 HOUR</span>
+      <div class="urgent-deal-info" id="urgentDealInfo">
+        Loading urgent flash deals from Circular Linked List...
+      </div>
+    </div>
+    <div class="urgent-strip-right">
+      <span class="urgent-ring-meta" id="urgentRingMeta">Ring 0/0</span>
+      <button id="tickerAutoBtn" class="btn btn-urgent-ghost" title="Toggle 3-second auto-rotation around the Circular Linked List">
+        ▶ Auto
+      </button>
+      <button id="tickerNextBtn" class="btn btn-urgent-solid" title="Advance current = current.next in O(1)">
+        ⏭ Next Deal
+      </button>
+      <button id="tickerInspectBtn" class="btn btn-urgent-ghost" title="Inspect this urgent deal (pushes DLLNode to Browsing History)">
+        🔍 Inspect
+      </button>
+      <button id="tickerViewRingBtn" class="btn btn-urgent-ghost" title="Open the interactive Circular Linked List Ring visualizer">
+        🔁 Ring View
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. STRUCTURED 3-ZONE WORKSPACE -->
+  <div class="workspace-grid">
+    <!-- LEFT SIDEBAR: Structured DSA Concept Navigation -->
+    <aside class="left-sidebar">
+      <div class="sidebar-section-label">System &amp; DSA Modules</div>
+
+      <nav class="nav-list" id="mainNav">
+        <button class="nav-item active" data-view="overview">
+          <div class="nav-item-head">
+            <span class="nav-num">0</span>
+            <span class="nav-title">System &amp; DSA Overview</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">All 10 DSA Concepts Map</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="map">
+          <div class="nav-item-head">
+            <span class="nav-num">1</span>
+            <span class="nav-title">Live Street Map</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">GPS &amp; OpenStreetMap</span>
+            <span class="sub-pill">BFS Map Hops</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="feed">
+          <div class="nav-item-head">
+            <span class="nav-num">2</span>
+            <span class="nav-title">Live Store Feed</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">Singly Linked List</span>
+            <span class="sub-pill">Merge Sort</span>
+            <span class="sub-pill">Quick Sort</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="urgent">
+          <div class="nav-item-head">
+            <span class="nav-num">3</span>
+            <span class="nav-title">Urgent Flash Ring</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">Circular Linked List</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="search">
+          <div class="nav-item-head">
+            <span class="nav-num">4</span>
+            <span class="nav-title">Search &amp; BST Index</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">Linear Search</span>
+            <span class="sub-pill">Binary Search</span>
+            <span class="sub-pill">BST</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="network">
+          <div class="nav-item-head">
+            <span class="nav-num">5</span>
+            <span class="nav-title">Nearby Store Network</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">Graph (Adj. List)</span>
+            <span class="sub-pill">BFS Hops</span>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="benchmarks">
+          <div class="nav-item-head">
+            <span class="nav-num">6</span>
+            <span class="nav-title">Complexity &amp; Benchmarks</span>
+          </div>
+          <div class="nav-sub-pills">
+            <span class="sub-pill">SLL vs Array Shift</span>
+            <span class="sub-pill">Lookup Scaling</span>
+          </div>
+        </button>
+      </nav>
+
+      <!-- Live Structural Health Summary -->
+      <div class="sidebar-stats-card">
+        <div class="sidebar-stats-title">Live Memory Counters</div>
+        <div class="mini-stat-grid">
+          <div class="mini-stat">
+            <span class="mini-stat-label">SLL Deals</span>
+            <strong id="statSllCount">24</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Urgent CLL</span>
+            <strong id="statCllCount">6</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">BST Height</span>
+            <strong id="statBstHeight">h=5</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Graph V/E</span>
+            <strong id="statGraphSize">16/28</strong>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Focused Active Module -->
+    <main class="center-stage" id="centerStage">
+      <!-- Dynamic Rationale Header Banner -->
+      <div class="concept-banner" id="conceptBanner"></div>
+
+      <!-- Dynamic Module Body -->
+      <div id="viewContainer" class="view-container"></div>
+    </main>
+
+    <!-- RIGHT X-RAY PANEL: Persistent DLL Browsing History + Live Telemetry -->
+    <aside class="right-panel">
+      <!-- Card 1: Doubly Linked List Browsing History -->
+      <section class="xray-card">
+        <div class="xray-card-header">
+          <div>
+            <div class="xray-title">🧭 Browsing History</div>
+            <div class="xray-subtitle">Doubly Linked List &bull; <code>O(1)</code> Back / Forward</div>
+          </div>
+          <span class="badge badge-info" id="dllSizeBadge">0 nodes</span>
+        </div>
+
+        <div class="dll-nav-row">
+          <button id="dllBackBtn" class="btn btn-sm btn-secondary" disabled>⬅ Back (prev)</button>
+          <button id="dllForwardBtn" class="btn btn-sm btn-secondary" disabled>Forward (next) ➡</button>
+          <button id="dllClearBtn" class="btn btn-sm btn-ghost" disabled title="Clear history">✕</button>
+        </div>
+
+        <div id="dllCurrentDealBox" class="dll-current-box">
+          <div class="empty-hint">
+            Click <strong>Inspect</strong> on any deal card (or the Urgent Banner) to push a
+            <code>DLLNode</code> and step Back / Forward in <code>O(1)</code>.
+          </div>
+        </div>
+
+        <div class="dll-chain-wrap">
+          <div class="mini-label">Live DLL Pointers (<code>prev ⇄ next</code>)</div>
+          <div id="dllChainStrip" class="pointer-strip">NULL ⟵ <em>empty</em> ⟶ NULL</div>
+        </div>
+      </section>
+
+      <!-- Card 2: Live Invariants & Telemetry Stream -->
+      <section class="xray-card xray-telemetry-card">
+        <div class="xray-card-header">
+          <div>
+            <div class="xray-title">⚡ Live DSA X-Ray</div>
+            <div class="xray-subtitle">Real-time step counts &amp; invariants</div>
+          </div>
+          <button id="openCodeModalBtn" class="btn btn-sm btn-primary-outline">📄 dsa/ Code</button>
+        </div>
+
+        <div class="invariant-row">
+          <span class="inv-pill" id="invBstSync">BST/SLL Sync: ✅</span>
+          <span class="inv-pill" id="invCllRing">tail.next === head: ✅</span>
+        </div>
+
+        <div id="pruningBannerMini" class="pruning-mini hidden"></div>
+
+        <div class="telemetry-list" id="telemetryList"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- MODAL: ADD LIVE CLEARANCE DEAL -->
+  <div class="modal-backdrop hidden" id="addDealModal" role="dialog" aria-modal="true" aria-labelledby="addDealTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="addDealTitle">➕ Add Live Clearance Deal</h3>
+          <p class="modal-sub">Inserts simultaneously into Store SLL (<code>O(1)</code>), <code>DealBST</code> (<code>O(log n)</code>), and Urgent CLL if &le; 1.0h.</p>
+        </div>
+        <button class="btn btn-icon modal-close" data-close="addDealModal">✕</button>
+      </div>
+      <form id="addDealForm" class="modal-form">
+        <div class="form-group">
+          <label for="inputItemName">Item Name</label>
+          <input id="inputItemName" type="text" required placeholder="e.g., Fresh Almond Croissant Box" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inputStoreName">Store</label>
+            <select id="inputStoreName" required></select>
+          </div>
+          <div class="form-group">
+            <label for="inputCategory">Category</label>
+            <select id="inputCategory" required></select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inputOrigPrice">Original Price ($)</label>
+            <input id="inputOrigPrice" type="number" step="0.25" min="1" value="10.00" required />
+          </div>
+          <div class="form-group">
+            <label for="inputDiscPrice">Clearance Price ($)</label>
+            <input id="inputDiscPrice" type="number" step="0.25" min="0.25" value="3.50" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="inputHoursLeft">Hours Until Expiry: <strong id="hoursRangeLabel">0.6h</strong> <span class="hint-inline">(&le; 1.0h enters Urgent Circular Ticker immediately)</span></label>
+          <input id="inputHoursLeft" type="range" min="0.2" max="8.0" step="0.1" value="0.6" />
+        </div>
+        <div id="addDealError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost modal-close" data-close="addDealModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Insert Deal into DSA Engine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PURE PYTHON dsa/ SOURCE CODE VIEWER -->
+  <div class="modal-backdrop hidden" id="codeModal" role="dialog" aria-modal="true" aria-labelledby="codeModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="codeModalTitle">📄 Pure Python DSA Engine Source (<code>dsa/</code>)</h3>
+          <p class="modal-sub">100% from-scratch pointer-based Python — verified zero <code>.sort()</code>, <code>sorted()</code>, <code>dict</code>, <code>set</code>, or UI imports.</p>
+        </div>
+        <button class="btn btn-icon modal-close" data-close="codeModal">✕</button>
+      </div>
+      <div class="code-modal-toolbar">
+        <select id="codeFileSelect" class="select-input"></select>
+        <span id="codeFileMeta" class="code-meta"></span>
+      </div>
+      <div class="code-viewer-wrap">
+        <pre id="codeViewerPre"><code>Loading source...</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
